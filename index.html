@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalAIM Individual Biopsychosocial Intake Cockpit v4</title>
+<style>
+  :root {
+    --bg: #0c1017;
+    --card: #131924;
+    --surface: #18202e;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --ink: #e4ebf5;
+    --ink-soft: #dce4ef;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-soft: rgba(99, 102, 241, 0.16);
+    --ok: #10b981;
+    --ok-soft: rgba(16, 185, 129, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --high: #f97316;
+    --high-soft: rgba(249, 115, 22, 0.15);
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px;
+  }
+  .layout {
+    max-width: 1380px;
+    margin: 0 auto;
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+  }
+  .sidebar {
+    position: fixed;
+    top: 20px;
+    width: 300px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .main {
+    margin-left: 324px;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-bottom: 48px;
+  }
+  @media (max-width: 1024px) {
+    .layout { flex-direction: column; }
+    .sidebar { position: static; width: 100%; max-height: none; }
+    .main { margin-left: 0; }
+  }
+  .mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+  .mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: #f8fafc;
+  }
+  .ring-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ring-wrap { position: relative; width: 58px; height: 58px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); width: 58px; height: 58px; }
+  .ring-bg { fill: none; stroke: rgba(148,163,184,0.16); stroke-width: 5.5; }
+  .ring-fg { fill: none; stroke: var(--accent); stroke-width: 5.5; stroke-linecap: round; transition: stroke-dashoffset 0.25s ease; }
+  .ring-pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .prog-bar {
+    height: 5px; background: rgba(148,163,184,0.16);
+    border-radius: 99px; overflow: hidden; margin-top: 6px;
+  }
+  .prog-fill {
+    height: 100%; width: 0%; background: var(--accent);
+    transition: width 0.25s ease;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
+  }
+  .stat-label { color: var(--muted); font-weight: 500; }
+  .pill-badge {
+    font-size: 11.5px; font-weight: 600; padding: 2px 8px;
+    border-radius: 99px; background: rgba(148,163,184,0.14); color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .pill-ok { background: var(--ok-soft); color: #6ee7b7; }
+  .pill-warn { background: var(--warn-soft); color: #fcd34d; }
+  .pill-high { background: var(--high-soft); color: #fdba74; }
+  .pill-danger { background: var(--danger-soft); color: #fca5a5; }
+  .rail-subhead { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .btn-stack { display: flex; flex-direction: column; gap: 7px; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .action-btn {
+    background: var(--surface); color: var(--ink-soft);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 8px 10px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .action-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .action-btn.primary { background: var(--accent); border-color: var(--accent); color: #f8fafc; }
+  .action-btn.primary:hover { filter: brightness(1.08); }
+  .header-card, .section-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+  }
+  .header-card h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
+  .header-card p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+  .sec-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); margin-bottom: 4px; }
+  .sec-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    background: var(--surface); color: var(--ink-soft);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 9px 11px; font-size: 13px; font-family: inherit;
+    outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 68px; }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--surface); color: var(--ink-soft);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 7px 11px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.14s; user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .domain-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--border-strong);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .domain-item.rated { border-left-color: var(--accent); }
+  .domain-head { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .domain-q { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+  .opt-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .opt-btn {
+    background: var(--card); color: var(--ink-soft);
+    border: 1px solid var(--border-strong); border-radius: 7px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .opt-btn:hover { border-color: var(--accent); }
+  .opt-btn.sel-ok { background: var(--ok-soft); border-color: var(--ok); color: #a7f3d0; font-weight: 600; }
+  .opt-btn.sel-warn { background: var(--warn-soft); border-color: var(--warn); color: #fde68a; font-weight: 600; }
+  .opt-btn.sel-high { background: var(--high-soft); border-color: var(--high); color: #fed7aa; font-weight: 600; }
+  .opt-btn.sel-danger { background: var(--danger-soft); border-color: var(--danger); color: #fecaca; font-weight: 600; }
+  .opt-btn.sel-accent { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .drawer {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+  }
+  .drawer-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; cursor: pointer; user-select: none;
+  }
+  .drawer-head:hover { background: rgba(255,255,255,0.02); }
+  .drawer-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .drawer-body { display: none; padding: 14px; border-top: 1px solid var(--border); }
+  .drawer.open .drawer-body { display: block; }
+  .scr-q { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .scr-q:last-child { border-bottom: none; padding-bottom: 0; }
+  .scr-q-txt { font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
+  .mi-scale { display: flex; flex-wrap: wrap; gap: 5px; }
+  .mi-btn {
+    width: 32px; height: 32px; border-radius: 7px;
+    background: var(--card); border: 1px solid var(--border-strong);
+    color: var(--ink-soft); font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+  }
+  .mi-btn.active { background: var(--accent); border-color: var(--accent); color: #f8fafc; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: #1e293b; color: #f8fafc; border: 1px solid var(--accent);
+    padding: 10px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  @media print {
+    body { background: #fff; color: #111; padding: 0; }
+    .sidebar, .toast { display: none !important; }
+    .main { margin-left: 0; }
+    .header-card, .section-card, .domain-item, .drawer { background: #fff; border-color: #ccc; color: #111; }
+    .drawer-body { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnModeAI" onclick="setMode('ai')">Personal AI</button>
+      <button class="mode-btn" id="btnModeColleague" onclick="setMode('colleague')">Colleague View</button>
+    </div>
+
+    <div class="ring-box">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 64 64">
+          <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+          <circle class="ring-fg" id="ringFg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+        </svg>
+        <div class="ring-pct" id="ringPct">0%</div>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:600; color:var(--ink);" id="compText">0 / 11 Core Fields</div>
+        <div style="font-size:11.5px; color:var(--muted);">Intake Completion</div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <span class="stat-label">Age / Stage</span>
+      <span class="pill-badge" id="statAge">Not Entered</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">CalAIM Impairment</span>
+      <span class="pill-badge" id="statCalaim">Pending</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Safety / Justice Triage</span>
+      <span class="pill-badge" id="statSafety">Pending</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">MI Readiness (Imp/Conf)</span>
+      <span class="pill-badge" id="statMI">— / —</span>
+    </div>
+
+    <div class="rail-subhead">Optional Screener Tallies</div>
+    <div class="stat-row"><span class="stat-label">PHQ-9</span><span class="pill-badge" id="statPhq">Not Administered</span></div>
+    <div class="stat-row"><span class="stat-label">GAD-7</span><span class="pill-badge" id="statGad">Not Administered</span></div>
+    <div class="stat-row"><span class="stat-label">PC-PTSD-5</span><span class="pill-badge" id="statPtsd">Not Administered</span></div>
+    <div class="stat-row"><span class="stat-label">ACEs</span><span class="pill-badge" id="statAce">Not Administered</span></div>
+
+    <div class="btn-stack" id="aiExports">
+      <button class="action-btn primary" onclick="copyPipe()">Copy Pipe Block (Nero / Ayo)</button>
+      <button class="action-btn" onclick="copyReed()">Copy for Reed (Consult)</button>
+    </div>
+    <button class="action-btn primary" id="ehrBtn" onclick="copyEHR()">Copy EHR Initial Assessment</button>
+
+    <div class="btn-grid">
+      <button class="action-btn" onclick="saveJSON()">Save .json</button>
+      <button class="action-btn" onclick="document.getElementById('fileIn').click()">Load .json</button>
+      <button class="action-btn" onclick="window.print()">Print / PDF</button>
+      <button class="action-btn" onclick="resetAll()">Clear Form</button>
+    </div>
+    <input type="file" id="fileIn" accept=".json" class="hidden" onchange="loadJSON(event)">
+  </aside>
+
+  <main class="main">
+    <div class="header-card">
+      <h1>CalAIM Individual Biopsychosocial Intake Cockpit</h1>
+      <p>Affirmative, trauma-informed initial assessment scaffold • Zero assumptions • 100% offline local processing</p>
+    </div>
+
+    <section class="section-card">
+      <div class="sec-title">1. Affirmative Identity, Cultural &amp; Clinical Context</div>
+      <div class="sec-desc">Capture only what is directly reported or verified in Session 1; leave unassessed fields blank.</div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="clientId">Client Initials / Case ID</label>
+          <input type="text" id="clientId" placeholder="e.g., BW-016" oninput="updateUI()">
+        </div>
+        <div class="field">
+          <label for="clientAge">Client Age</label>
+          <input type="number" id="clientAge" min="1" max="120" placeholder="Years" oninput="updateUI()">
+        </div>
+        <div class="field">
+          <label for="pronouns">Client Pronouns</label>
+          <select id="pronouns" onchange="toggleCustomPronoun(); updateUI();">
+            <option value="">Select pronouns...</option>
+            <option value="they/them">they/them</option>
+            <option value="she/her">she/her</option>
+            <option value="he/him">he/him</option>
+            <option value="she/they">she/they</option>
+            <option value="he/they">he/they</option>
+            <option value="ze/zir">ze/zir</option>
+            <option value="Any / All pronouns">Any / All pronouns</option>
+            <option value="Custom">Custom...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field hidden" id="customPronounWrap" style="margin-bottom:14px;">
+        <label for="customPronoun">Custom Pronouns</label>
+        <input type="text" id="customPronoun" placeholder="Enter client's pronouns" oninput="updateUI()">
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="relStruct">Relationship &amp; Support Structure</label>
+          <select id="relStruct" onchange="updateUI()">
+            <option value="">Select context...</option>
+            <option value="Single / Unpartnered">Single / Unpartnered</option>
+            <option value="Monogamous Partnership">Monogamous Partnership</option>
+            <option value="Consensual Non-Monogamy (CNM) / Polyamorous">Consensual Non-Monogamy (CNM) / Polyamorous</option>
+            <option value="Kink / BDSM / Power Exchange Dynamic">Kink / BDSM / Power Exchange Dynamic</option>
+            <option value="Exploring / Fluid / Undefined">Exploring / Fluid / Undefined</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="consentCtx">Relational Boundary &amp; Consent Context</label>
+          <select id="consentCtx" onchange="updateUI()">
+            <option value="">Not applicable / Unassessed</option>
+            <option value="Explicitly negotiated & consensual">Explicitly negotiated &amp; consensual</option>
+            <option value="Blurred / Unclear boundaries">Blurred / Unclear boundaries</option>
+            <option value="Non-consensual / Boundary violation reported">Non-consensual / Boundary violation reported</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="priorDx">Prior / Active Diagnoses &amp; ICD-10 (If Known)</label>
+          <input type="text" id="priorDx" placeholder="Leave blank if unassessed" oninput="updateUI()">
+        </div>
+        <div class="field">
+          <label for="medStance">Psychotropic Medication Status / Stance</label>
+          <select id="medStance" onchange="updateUI()">
+            <option value="">Unassessed / None reported</option>
+            <option value="Taking as prescribed">Taking as prescribed</option>
+            <option value="Declined / Refuses medication">Declined / Refuses medication</option>
+            <option value="Open to psychiatric evaluation">Open to psychiatric evaluation</option>
+            <option value="Discontinued / Inconsistent">Discontinued / Inconsistent</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label>Cultural, Community &amp; Systemic Context (Select all endorsed)</label>
+        <div class="chip-wrap" id="cultChips"></div>
+      </div>
+      <div class="field">
+        <label for="cultNotes">Cultural, Systemic &amp; Key Support Notes (Optional)</label>
+        <input type="text" id="cultNotes" placeholder="e.g., Guardian/family dynamics, community anchors, specific systemic stressors" oninput="updateUI()">
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="sec-title">2. Presenting Concerns &amp; Narrative Framing</div>
+      <div class="sec-desc">Separate the person from the problem while capturing lived symptoms and existing resilience.</div>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="presenting">Presenting Concerns (Client's Own Words &amp; Clinical Observations)</label>
+        <textarea id="presenting" placeholder="Document presenting distress, onset, triggers, and observable affect/behavior..." oninput="updateUI()"></textarea>
+      </div>
+          <div class="grid-2" style="margin-bottom:14px;">
+      <div class="field">
+        <label for="extProblem">Externalized Problem Name (Narrative Framing)</label>
+        <input type="text" id="extProblem" placeholder="e.g., The Burnout, The Oath, Hypervigilance (no quotes needed)" oninput="updateUI()">
+      </div>
+      <div class="field">
+        <label for="durationOnset">Duration &amp; Onset Pattern</label>
+        <input type="text" id="durationOnset" placeholder="e.g., 8 years, acute onset post-loss, gradual..." oninput="updateUI()">
+      </div>
+    </div>
+    <div class="field">
+      <label for="strengths">Unique Outcomes, Protective Factors &amp; Strengths</label>
+      <textarea id="strengths" placeholder="Exceptions to the problem, values, skills, supportive connections..." oninput="updateUI()"></textarea>
+    </div>
+    </section>
+
+    <section class="section-card">
+      <div class="sec-title">3. CalAIM Functional Impairment Matrix</div>
+      <div class="sec-desc">Rate functional impact across 6 core life domains (None -> Mild -> Moderate -> Significant (or High) -> Severe).</div>
+      <div id="calaimList"></div>
+    </section>
+
+    <section class="section-card">
+      <div class="sec-title">4. Optional Validated Symptom &amp; Trauma Screeners</div>
+      <div class="sec-desc">Closed by default to keep Session 1 conversational. Untouched drawers automatically log as NONE.</div>
+      <div id="screenerList"></div>
+    </section>
+
+    <section class="section-card">
+      <div class="sec-title">5. Safety Triage, MI Readiness &amp; Client-Led Goals</div>
+      <div class="sec-desc">Differentiate acute lethality from grief- or justice-driven protective anger, and capture readiness.</div>
+
+      <div class="domain-item" id="siCard">
+        <div class="domain-head">Suicidal Ideation &amp; Self-Directed Harm</div>
+        <div class="domain-q">Has the client experienced thoughts of ending their life, passive death wishes, or non-suicidal self-injury?</div>
+        <div class="opt-row" id="siOpts"></div>
+      </div>
+
+      <div class="domain-item" id="hiCard">
+        <div class="domain-head">Harm to Others, Justice &amp; Protective Urges</div>
+        <div class="domain-q">Are there thoughts of harming an identifiable person, or grief/justice-driven anger and protective urges without intent/plan?</div>
+        <div class="opt-row" id="hiOpts"></div>
+      </div>
+
+      <div class="grid-2" style="margin:14px 0;">
+        <div class="field">
+          <label>MI Readiness — Importance of Change (1–10)</label>
+          <div class="mi-scale" id="miImp"></div>
+        </div>
+        <div class="field">
+          <label>MI Readiness — Confidence in Change (1–10)</label>
+          <div class="mi-scale" id="miConf"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="goals">Client-Led Therapy Goals, Ambivalence &amp; Initial Plan</label>
+        <textarea id="goals" placeholder="Document client's stated goals, ambivalence (e.g., guardian-initiated attendance), and agreed initial steps..." oninput="updateUI()"></textarea>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+const CULT_ITEMS = [
+  "BIPOC / Racialized Stressors",
+  "LGBTQIA+ / Queer / Trans Identity",
+  "Intergenerational / Historical Trauma",
+  "First-Gen / Immigration Context",
+  "Neurodivergent / Sensory & Processing Needs",
+  "Faith / Spiritual Anchor",
+  "Chosen Family / Community Support",
+  "Mandated / Guardian-Initiated Attendance"
+];
+
+const CALAIM_DOMAINS = [
+  { id: "sleep", title: "Sleep & Restorative Rhythms", q: "How much are current symptoms disrupting falling asleep, staying asleep, nightmares, or feeling physically rested?" },
+  { id: "daily", title: "Daily Living & Basic Self-Care", q: "How much are symptoms interfering with hygiene, nutrition, household upkeep, or basic daily routines?" },
+  { id: "work", title: "Occupational, Academic & Independent Study Functioning", q: "To what extent are symptoms disrupting work/school performance, attendance, or healthy balance in independent study/vocational pursuits?" },
+  { id: "rel", title: "Interpersonal, Family & Attachment Functioning", q: "How much strain, emotional withdrawal, parentification, or conflict is showing up in family, guardian, or close relationships?" },
+  { id: "reg", title: "Emotional Regulation & Somatic Distress", q: "How difficult is it right now to down-regulate intense emotions, hypervigilance, numbness, or physical stress reactions?" },
+  { id: "comm", title: "Community & Peer Connectedness", q: "How much have symptoms pulled the client away from peers, social belonging, or meaningful community engagement?" }
+];
+
+const LEVELS = [
+  { val: 0, label: "None", cls: "sel-ok" },
+  { val: 1, label: "Mild", cls: "sel-accent" },
+  { val: 2, label: "Moderate", cls: "sel-warn" },
+  { val: 3, label: "Significant (or High)"
+, exportLabel: "significant [marked]", cls: "sel-high" },
+  { val: 4, label: "Severe", cls: "sel-danger" }
+];
+
+const SI_OPTS = [
+  { val: "None reported", cls: "sel-ok", tier: 0 },
+  { val: "Passive / Fleeting thoughts (No intent/plan)", cls: "sel-warn", tier: 1 },
+  { val: "Non-suicidal self-injury (NSSI) urges/history", cls: "sel-high", tier: 2 },
+  { val: "Active ideation — No plan/intent", cls: "sel-high", tier: 2 },
+  { val: "Active ideation — Plan/intent (Crisis protocol)", cls: "sel-danger", tier: 3 }
+];
+
+const HI_OPTS = [
+  { val: "None reported", cls: "sel-ok", tier: 0 },
+  { val: "Grief / justice-driven anger or protective urges (No intent/plan)", cls: "sel-warn", tier: 1 },
+  { val: "Active harm thoughts — No identifiable target or plan", cls: "sel-high", tier: 2 },
+  { val: "Imminent threat — Identifiable target + intent/plan", cls: "sel-danger", tier: 3 }
+];
+
+const SCREENERS = [
+  {
+    id: "phq", name: "PHQ-9 (Depression Severity)", max: 27,
+    opts: ["0 — Not at all", "1 — Several days", "2 — More than half", "3 — Nearly every day"],
+    qs: [
+      "Little interest or pleasure in doing things",
+      "Feeling down, depressed, or hopeless",
+      "Trouble falling or staying asleep, or sleeping too much",
+      "Feeling tired or having little energy",
+      "Poor appetite or overeating",
+      "Feeling bad about yourself — or that you are a failure",
+      "Trouble concentrating on things",
+      "Moving or speaking slowly, or being fidgety/restless",
+      "Thoughts that you would be better off dead or hurting yourself"
+    ]
+  },
+  {
+    id: "gad", name: "GAD-7 (Generalized Anxiety)", max: 21,
+    opts: ["0 — Not at all", "1 — Several days", "2 — More than half", "3 — Nearly every day"],
+    qs: [
+      "Feeling nervous, anxious, or on edge",
+      "Not being able to stop or control worrying",
+      "Worrying too much about different things",
+      "Trouble relaxing",
+      "Being so restless that it is hard to sit still",
+      "Becoming easily annoyed or irritable",
+      "Feeling afraid, as if something awful might happen"
+    ]
+  },
+  {
+    id: "ptsd", name: "PC-PTSD-5 (Trauma Screen)", max: 5, gateway: true,
+    opts: ["0 — No", "1 — Yes"],
+    qs: [
+      "Had nightmares about the event(s) or thought about it when you did not want to?",
+      "Tried hard not to think about the event(s) or went out of your way to avoid reminders?",
+      "Been constantly on guard, watchful, or easily startled?",
+      "Felt numb or detached from people, activities, or your surroundings?",
+      "Felt guilty or unable to stop blaming yourself or others for the event(s)?"
+    ]
+  },
+  {
+    id: "ace", name: "ACEs (Adverse Childhood Experiences — 10 Items)", max: 10,
+    opts: ["0 — No", "1 — Yes"],
+    qs: [
+      "Emotional abuse / frequent humiliation or fear of physical hurt",
+      "Physical abuse / pushed, grabbed, slapped, or hit leaving marks",
+      "Sexual abuse / unwanted sexual touch or coercion",
+      "Emotional neglect / felt unloved, unsupported, or not close to family",
+      "Physical neglect / lacked basic food, clean clothes, protection, or care",
+      "Parental separation, divorce, or loss of a parent",
+      "Witnessed domestic violence against parent/caregiver",
+      "Household substance abuse (problem drinking or street drugs)",
+      "Household mental illness or suicide attempt",
+      "Incarcerated household member"
+    ]
+  }
+];
+
+const state = {
+  mode: "ai",
+  cult: new Set(),
+  calaim: {},
+  si: null,
+  hi: null,
+  miImp: null,
+  miConf: null,
+  ptsdGate: null,
+  scr: { phq: {}, gad: {}, ptsd: {}, ace: {} }
+};
+
+function init() {
+  const cultWrap = document.getElementById("cultChips");
+  CULT_ITEMS.forEach(item => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = item;
+    b.onclick = () => {
+      if (state.cult.has(item)) { state.cult.delete(item); b.classList.remove("active"); }
+      else { state.cult.add(item); b.classList.add("active"); }
+      updateUI();
+    };
+    cultWrap.appendChild(b);
+  });
+
+  const calWrap = document.getElementById("calaimList");
+  CALAIM_DOMAINS.forEach(d => {
+    const div = document.createElement("div");
+    div.className = "domain-item";
+    div.id = "dom_" + d.id;
+    div.innerHTML = `<div class="domain-head">${d.title}</div><div class="domain-q">${d.q}</div><div class="opt-row"></div>`;
+    const row = div.querySelector(".opt-row");
+    LEVELS.forEach(lv => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn";
+      btn.textContent = lv.label;
+      btn.onclick = () => {
+        state.calaim[d.id] = lv;
+        row.querySelectorAll(".opt-btn").forEach(x => x.className = "opt-btn");
+        btn.classList.add(lv.cls);
+        div.classList.add("rated");
+        updateUI();
+      };
+      row.appendChild(btn);
+    });
+    calWrap.appendChild(div);
+  });
+
+  renderOpts("siOpts", SI_OPTS, (opt) => { state.si = opt; document.getElementById("siCard").classList.add("rated"); updateUI(); });
+  renderOpts("hiOpts", HI_OPTS, (opt) => { state.hi = opt; document.getElementById("hiCard").classList.add("rated"); updateUI(); });
+  renderMI("miImp", (n) => { state.miImp = n; updateUI(); });
+  renderMI("miConf", (n) => { state.miConf = n; updateUI(); });
+  renderScreeners();
+  updateUI();
+}
+
+function renderOpts(elId, opts, cb) {
+  const row = document.getElementById(elId);
+  opts.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt-btn";
+    btn.textContent = opt.val;
+    btn.onclick = () => {
+      row.querySelectorAll(".opt-btn").forEach(x => x.className = "opt-btn");
+      btn.classList.add(opt.cls);
+      cb(opt);
+    };
+    row.appendChild(btn);
+  });
+}
+
+function renderMI(elId, cb) {
+  const wrap = document.getElementById(elId);
+  for (let i = 1; i <= 10; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mi-btn";
+    b.textContent = i;
+    b.onclick = () => {
+      wrap.querySelectorAll(".mi-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      cb(i);
+    };
+    wrap.appendChild(b);
+  }
+}
+
+function renderScreeners() {
+  const wrap = document.getElementById("screenerList");
+  SCREENERS.forEach(s => {
+    const d = document.createElement("div");
+    d.className = "drawer";
+    d.id = "drw_" + s.id;
+    d.innerHTML = `
+      <div class="drawer-head" onclick="document.getElementById('drw_${s.id}').classList.toggle('open')">
+        <span class="drawer-title">${s.name}</span>
+        <span class="pill-badge" id="hdr_${s.id}">Not Administered</span>
+      </div>
+      <div class="drawer-body" id="body_${s.id}"></div>
+    `;
+    const body = d.querySelector(".drawer-body");
+    if (s.gateway) {
+      const gw = document.createElement("div");
+      gw.className = "scr-q";
+      gw.innerHTML = `<div class="scr-q-txt"><strong>Gateway:</strong> Has the client ever experienced a frightening, horrible, or traumatic event (including sudden traumatic loss)?</div><div class="opt-row"></div>`;
+      const row = gw.querySelector(".opt-row");
+      ["No (Skip items)", "Yes (Complete 5 items)"].forEach((lbl, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt-btn";
+        b.textContent = lbl;
+        b.onclick = () => {
+          state.ptsdGate = idx;
+          row.querySelectorAll(".opt-btn").forEach(x => x.className = "opt-btn");
+          b.classList.add(idx === 0 ? "sel-ok" : "sel-warn");
+          document.getElementById("ptsdItems").classList.toggle("hidden", idx === 0);
+          updateUI();
+        };
+        row.appendChild(b);
+      });
+      body.appendChild(gw);
+    }
+    const qContainer = document.createElement("div");
+    if (s.gateway) { qContainer.id = "ptsdItems"; qContainer.className = "hidden"; }
+    s.qs.forEach((qTxt, qIdx) => {
+      const qDiv = document.createElement("div");
+      qDiv.className = "scr-q";
+      qDiv.innerHTML = `<div class="scr-q-txt">${qIdx + 1}. ${qTxt}</div><div class="opt-row"></div>`;
+      const row = qDiv.querySelector(".opt-row");
+      s.opts.forEach((oLbl, val) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt-btn";
+        b.textContent = oLbl;
+        b.onclick = () => {
+          state.scr[s.id][qIdx] = val;
+          row.querySelectorAll(".opt-btn").forEach(x => x.className = "opt-btn");
+          b.classList.add(val === 0 ? "sel-ok" : (val === 1 ? "sel-warn" : (val === 2 ? "sel-high" : "sel-danger")));
+          updateUI();
+        };
+        row.appendChild(b);
+      });
+      qContainer.appendChild(qDiv);
+    });
+    body.appendChild(qContainer);
+    wrap.appendChild(d);
+  });
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.getElementById("btnModeAI").classList.toggle("active", m === "ai");
+  document.getElementById("btnModeColleague").classList.toggle("active", m === "colleague");
+  document.getElementById("aiExports").classList.toggle("hidden", m !== "ai");
+}
+
+function toggleCustomPronoun() {
+  const v = document.getElementById("pronouns").value;
+  document.getElementById("customPronounWrap").classList.toggle("hidden", v !== "Custom");
+}
+
+function getPronouns() {
+  const v = document.getElementById("pronouns").value;
+  return v === "Custom" ? (document.getElementById("customPronoun").value.trim() || "Unspecified") : (v || "Unspecified");
+}
+
+function evalScreener(id) {
+  if (id === "ptsd" && state.ptsdGate === 0) {
+    return { active: true, text: "0 / 5 — Negative (No Exposure)", cls: "pill-ok", raw: "0/5 (Negative)" };
+  }
+  const entries = Object.values(state.scr[id]);
+  if (entries.length === 0) return { active: false, text: "Not Administered", cls: "", raw: "NONE" };
+  const sum = entries.reduce((a, b) => a + b, 0);
+  if (id === "phq") {
+    const q9 = state.scr.phq[8] || 0;
+    let sev = sum >= 20 ? "Severe" : sum >= 15 ? "Mod-Severe" : sum >= 10 ? "Moderate" : sum >= 5 ? "Mild" : "Minimal";
+    let cls = sum >= 15 || q9 > 0 ? "pill-danger" : sum >= 10 ? "pill-warn" : "pill-ok";
+    let q9Tag = q9 > 0 ? " [Q9+]" : "";
+    return { active: true, text: `${sum} / 27 — ${sev}${q9Tag}`, cls, raw: `${sum}/27 (${sev}${q9Tag})` };
+  }
+  if (id === "gad") {
+    let sev = sum >= 15 ? "Severe" : sum >= 10 ? "Moderate" : sum >= 5 ? "Mild" : "Minimal";
+    let cls = sum >= 15 ? "pill-danger" : sum >= 10 ? "pill-warn" : "pill-ok";
+    return { active: true, text: `${sum} / 21 — ${sev}`, cls, raw: `${sum}/21 (${sev})` };
+  }
+  if (id === "ptsd") {
+    let pos = sum >= 3;
+    return { active: true, text: `${sum} / 5 — ${pos ? "Positive (>=3)" : "Below Cutoff"}`, cls: pos ? "pill-danger" : "pill-ok", raw: `${sum}/5 (${pos ? "Positive" : "Subthreshold"})` };
+  }
+  if (id === "ace") {
+    let cls = sum >= 4 ? "pill-danger" : sum >= 1 ? "pill-warn" : "pill-ok";
+    let lbl = sum >= 4 ? "Elevated (>=4)" : sum >= 1 ? "1–3 Endorsed" : "0 Endorsed";
+    return { active: true, text: `${sum} / 10 — ${lbl}`, cls, raw: `${sum}/10 (${lbl})` };
+  }
+}
+
+function updateUI() {
+  const ageVal = parseInt(document.getElementById("clientAge").value, 10);
+  const pVal = document.getElementById("pronouns").value;
+  const presVal = document.getElementById("presenting").value.trim();
+  const calCount = Object.keys(state.calaim).length;
+  let done = (ageVal ? 1 : 0) + (pVal ? 1 : 0) + (presVal ? 1 : 0) + calCount + (state.si ? 1 : 0) + (state.hi ? 1 : 0);
+  const total = 11;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById("ringPct").textContent = pct + "%";
+  document.getElementById("compText").textContent = `${done} / ${total} Core Fields`;
+  document.getElementById("progFill").style.width = pct + "%";
+  document.getElementById("ringFg").style.strokeDashoffset = 163.36 - (163.36 * pct / 100);
+
+  const ageEl = document.getElementById("statAge");
+  if (!isNaN(ageVal) && ageVal > 0) {
+    ageEl.textContent = ageVal < 18 ? `${ageVal} yrs (Youth <18)` : `${ageVal} yrs (Adult)`;
+    ageEl.className = "pill-badge " + (ageVal < 18 ? "pill-warn" : "pill-ok");
+  } else {
+    ageEl.textContent = "Not Entered";
+    ageEl.className = "pill-badge";
+  }
+
+  const calEl = document.getElementById("statCalaim");
+  const calVals = Object.values(state.calaim);
+  if (calVals.length === 0) {
+    calEl.textContent = "Pending"; calEl.className = "pill-badge";
+  } else {
+    const maxLv = calVals.reduce((a, b) => b.val > a.val ? b : a, calVals[0]);
+    calEl.textContent = maxLv.val === 0 ? "No Impairment" : `${maxLv.label} Impairment`;
+    calEl.className = "pill-badge " + (maxLv.val === 4 ? "pill-danger" : maxLv.val === 3 ? "pill-high" : maxLv.val === 2 ? "pill-warn" : "pill-ok");
+  }
+
+  const safEl = document.getElementById("statSafety");
+  const siT = state.si ? state.si.tier : -1;
+  const hiT = state.hi ? state.hi.tier : -1;
+  const maxT = Math.max(siT, hiT);
+  if (maxT < 0) { safEl.textContent = "Pending"; safEl.className = "pill-badge"; }
+  else if (maxT === 0) { safEl.textContent = "Low / Routine"; safEl.className = "pill-badge pill-ok"; }
+  else if (maxT === 1) { safEl.textContent = "Monitor / Process"; safEl.className = "pill-badge pill-warn"; }
+  else if (maxT === 2) { safEl.textContent = "Elevated / Plan"; safEl.className = "pill-badge pill-high"; }
+  else { safEl.textContent = "Crisis Protocol"; safEl.className = "pill-badge pill-danger"; }
+
+  document.getElementById("statMI").textContent = `${state.miImp || "—"} / ${state.miConf || "—"}`;
+
+  ["phq", "gad", "ptsd", "ace"].forEach(id => {
+    const r = evalScreener(id);
+    ["stat" + id.charAt(0).toUpperCase() + id.slice(1), "hdr_" + id].forEach(elId => {
+      const el = document.getElementById(elId);
+      el.textContent = r.text;
+      el.className = "pill-badge " + r.cls;
+    });
+  });
+}
+
+function cleanQuotes(str) {
+  return str.replace(/^["']+|["']+$/g, "").trim();
+}
+
+function sanitizeTheme(rel, ctx) {
+  if (!rel && !ctx) return "Standard relational context";
+  if (rel.includes("Kink") || rel.includes("CNM") || ctx.includes("consensual")) {
+    return "Negotiated non-traditional relational/intimacy dynamics (subpoena-minimized)";
+  }
+  return rel || "Standard relational context";
+}
+
+function buildData() {
+  const id = document.getElementById("clientId").value.trim() || "NONE";
+  const age = document.getElementById("clientAge").value.trim();
+  const pro = getPronouns();
+  const rel = document.getElementById("relStruct").value;
+  const ctx = document.getElementById("consentCtx").value;
+  const dx = document.getElementById("priorDx").value.trim() || "NONE";
+  const med = document.getElementById("medStance").value || "NONE";
+  const cult = state.cult.size ? Array.from(state.cult).join(", ") : "NONE";
+  const cultNotes = document.getElementById("cultNotes").value.trim() || "NONE";
+  const pres = document.getElementById("presenting").value.trim() || "NONE";
+  const ext = cleanQuotes(document.getElementById("extProblem").value) || "NONE";
+  const str = document.getElementById("strengths").value.trim() || "NONE";
+  const goals = document.getElementById("goals").value.trim() || "NONE";
+
+  const impList = CALAIM_DOMAINS
+    .filter(d => state.calaim[d.id] && state.calaim[d.id].val > 0)
+    .map(d => `${d.title.toLowerCase()} (${state.calaim[d.id].label.toLowerCase()})`);
+
+  const scrs = ["phq", "gad", "ptsd", "ace"].map(k => ({ name: k.toUpperCase(), ...evalScreener(k) }));
+  return { id, age, pro, rel, ctx, dx, med, cult, cultNotes, pres, ext, str, goals, impList, scrs };
+}
+
+function copyPipe() {
+  const d = buildData();
+  const profile = [
+    d.age ? `${d.age}yo${parseInt(d.age, 10) < 18 ? " (Minor/Youth <18)" : ""}` : null,
+    d.pro !== "Unspecified" ? `pronouns: ${d.pro}` : null,
+    d.dx !== "NONE" ? `Dx: ${d.dx}` : null,
+    d.med !== "NONE" ? `Meds: ${d.med}` : null
+  ].filter(Boolean).join(", ") || "NONE";
+
+  const sys = [
+    d.cult !== "NONE" ? `Context: ${d.cult}` : null,
+    d.cultNotes !== "NONE" ? `Support/System Notes: ${d.cultNotes}` : null,
+    d.rel ? `Structure: ${sanitizeTheme(d.rel, d.ctx)}` : null
+  ].filter(Boolean).join("; ") || "NONE";
+
+  const bounds = d.ctx || "NONE";
+  const roles = d.str !== "NONE" ? `Strengths/Unique Outcomes: ${d.str}` : "NONE";
+  const activeScr = d.scrs.filter(s => s.active).map(s => `${s.name}: ${s.raw}`).join(", ") || "NONE";
+  const clin = [
+    `Presenting: ${d.pres}`,
+    d.ext !== "NONE" ? `Externalized Problem: "${d.ext}"` : null,
+    `CalAIM Functional Impairment: ${d.impList.length ? d.impList.join(", ") : "NONE"}`,
+    `Screeners: ${activeScr}`,
+    `Safety: SI=${state.si ? state.si.val : "NONE"}; HI/Protective=${state.hi ? state.hi.val : "NONE"}`,
+    `MI Readiness: Imp=${state.miImp || "NONE"}/10, Conf=${state.miConf || "NONE"}/10`,
+    `Goals/Plan: ${d.goals}`
+  ].filter(Boolean).join(" | ");
+
+  copyText(`${d.id}|INTAKE_SESSION_1|${profile}|${sys}|${bounds}|${roles}|${clin}`, "Pipe block copied for Nero / Ayo");
+}
+
+function copyReed() {
+  const d = buildData();
+  const activeScr = d.scrs.filter(s => s.active).map(s => `${s.name}: ${s.raw}`).join("; ") || "None administered";
+  const prompt = [
+    "CLINICAL CONSULTATION REQUEST (SESSION 1 INTAKE):",
+    `Client Profile: ${d.age ? d.age + "yo" : "Age unspecified"} (${d.pro}), Prior Dx: ${d.dx}, Meds: ${d.med}.`,
+    `Systemic/Cultural Context: ${d.cult} | Notes: ${d.cultNotes} | Relational Context: ${sanitizeTheme(d.rel, d.ctx)}.`,
+    `Presenting & Narrative Framing: ${d.pres} | Externalized Problem: ${d.ext !== "NONE" ? '"' + d.ext + '"' : "NONE"} | Strengths: ${d.str}.`,
+    `CalAIM Impairments: ${d.impList.length ? d.impList.join(", ") : "None endorsed"}.`,
+    `Validated Screeners: ${activeScr}.`,
+    `Safety & Readiness: SI=${state.si ? state.si.val : "Unassessed"}; HI/Justice Urges=${state.hi ? state.hi.val : "Unassessed"}; MI Imp=${state.miImp || "—"}/10, Conf=${state.miConf || "—"}/10.`,
+    `Goals / Ambivalence: ${d.goals}.`,
+    "Please provide a grounded DSM-5-TR / ICD-10 diagnostic conceptualization (flagging missing data rather than assuming) and Narrative / EFT / MI systemic consultation."
+  ].join("\n");
+  copyText(prompt, "Consultation prompt copied for Dr. Reed");
+}
+
+function copyEHR() {
+  const d = buildData();
+  const ageStr = d.age ? `${d.age}-year-old ` : "";
+  const proStr = d.pro !== "Unspecified" ? ` (pronouns: ${d.pro})` : "";
+  const dxStr = d.dx !== "NONE" ? ` Client carries documented diagnostic history of ${d.dx} (medication stance: ${d.med.toLowerCase()}).` : "";
+  const extStr = d.ext !== "NONE" ? `, externalized by client as "${d.ext}"` : "";
+  const relStr = ` Client navigated ${sanitizeTheme(d.rel, d.ctx).toLowerCase()}.`;
+  const impStr = d.impList.length
+    ? ` Client demonstrated functional impairment across ${d.impList.join(", ")}, establishing medical necessity for weekly psychotherapy sessions.`
+    : " Functional impairment domains were reviewed with client to evaluate medical necessity.";
+  const activeScr = d.scrs.filter(s => s.active);
+  const scrStr = activeScr.length
+    ? ` Validated measures administered: ${activeScr.map(s => `${s.name} (${s.text})`).join("; ")}.`
+    : "";
+  const siTxt = state.si ? state.si.val.toLowerCase() : "unassessed";
+  const hiTxt = state.hi ? state.hi.val.toLowerCase() : "unassessed";
+  const safStr = ` Safety triage indicated suicidal ideation: ${siTxt}; harm/protective urges: ${hiTxt}.`;
+  const strStr = d.str !== "NONE" ? ` Protective factors and unique outcomes identified: ${d.str}.` : "";
+  const goalClause = d.goals !== "NONE" ? `collaborative focus on: ${d.goals}` : "initial therapeutic goals and treatment engagement";
+  const intStr = ` Clinician utilized narrative externalizing, validating, and motivational interviewing interventions to assess readiness (importance: ${state.miImp || "—"}/10, confidence: ${state.miConf || "—"}/10) and establish ${goalClause}. Plan: weekly psychotherapy sessions.`;
+
+  const note = `INITIAL CLINICAL INTAKE & BIOPSYCHOSOCIAL ASSESSMENT SUMMARY\nClinician conducted initial intake assessment with ${ageStr}client${proStr} presenting with ${d.pres}${extStr}.${dxStr}${relStr}${impStr}${scrStr}${safStr}${strStr}${intStr}`;
+  copyText(note, "CalAIM EHR Initial Assessment copied");
+}
+
+function copyText(txt, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => fallbackCopy(txt, msg));
+  } else {
+    fallbackCopy(txt, msg);
+  }
+}
+
+function fallbackCopy(txt, msg) {
+  const ta = document.createElement("textarea");
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  showToast(msg);
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+function saveJSON() {
+  const payload = {
+    meta: {
+      clientId: document.getElementById("clientId").value,
+      clientAge: document.getElementById("clientAge").value,
+      pronouns: document.getElementById("pronouns").value,
+      customPronoun: document.getElementById("customPronoun").value,
+      relStruct: document.getElementById("relStruct").value,
+      consentCtx: document.getElementById("consentCtx").value,
+      priorDx: document.getElementById("priorDx").value,
+      medStance: document.getElementById("medStance").value,
+      cultNotes: document.getElementById("cultNotes").value,
+      presenting: document.getElementById("presenting").value,
+      extProblem: document.getElementById("extProblem").value,
+      strengths: document.getElementById("strengths").value,
+      goals: document.getElementById("goals").value
+    },
+    cult: Array.from(state.cult),
+    calaim: state.calaim,
+    si: state.si,
+    hi: state.hi,
+    miImp: state.miImp,
+    miConf: state.miConf,
+    ptsdGate: state.ptsdGate,
+    scr: state.scr
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${payload.meta.clientId || "Individual_Intake"}_Session1.json`;
+  a.click();
+}
+
+function loadJSON(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = (ev) => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      Object.entries(d.meta || {}).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
+      toggleCustomPronoun();
+      state.cult = new Set(d.cult || []);
+      document.querySelectorAll("#cultChips .chip").forEach(c => c.classList.toggle("active", state.cult.has(c.textContent)));
+      state.calaim = d.calaim || {};
+      CALAIM_DOMAINS.forEach(dom => {
+        const box = document.getElementById("dom_" + dom.id);
+        const sel = state.calaim[dom.id];
+        box.classList.toggle("rated", !!sel);
+        box.querySelectorAll(".opt-btn").forEach(b => {
+          b.className = "opt-btn" + (sel && b.textContent === sel.label ? " " + sel.cls : "");
+        });
+      });
+      state.si = d.si || null;
+      document.querySelectorAll("#siOpts .opt-btn").forEach(b => {
+        b.className = "opt-btn" + (state.si && b.textContent === state.si.val ? " " + state.si.cls : "");
+      });
+      state.hi = d.hi || null;
+      document.querySelectorAll("#hiOpts .opt-btn").forEach(b => {
+        b.className = "opt-btn" + (state.hi && b.textContent === state.hi.val ? " " + state.hi.cls : "");
+      });
+      state.miImp = d.miImp || null;
+      document.querySelectorAll("#miImp .mi-btn").forEach(b => b.classList.toggle("active", parseInt(b.textContent, 10) === state.miImp));
+      state.miConf = d.miConf || null;
+      document.querySelectorAll("#miConf .mi-btn").forEach(b => b.classList.toggle("active", parseInt(b.textContent, 10) === state.miConf));
+      state.ptsdGate = d.ptsdGate !== undefined ? d.ptsdGate : null;
+      state.scr = d.scr || { phq: {}, gad: {}, ptsd: {}, ace: {} };
+      updateUI();
+      showToast("Intake JSON loaded");
+    } catch (err) { showToast("Invalid JSON file"); }
+  };
+  r.readAsText(f);
+}
+
+function resetAll() {
+  if (!confirm("Clear all fields for next client?")) return;
+  document.querySelectorAll("input[type='text'], input[type='number'], textarea").forEach(x => x.value = "");
+  document.querySelectorAll("select").forEach(x => x.selectedIndex = 0);
+  toggleCustomPronoun();
+  state.cult.clear();
+  state.calaim = {};
+  state.si = null; state.hi = null; state.miImp = null; state.miConf = null; state.ptsdGate = null;
+  state.scr = { phq: {}, gad: {}, ptsd: {}, ace: {} };
+  document.querySelectorAll(".chip.active, .mi-btn.active").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".opt-btn").forEach(x => x.className = "opt-btn");
+  document.querySelectorAll(".domain-item.rated").forEach(x => x.classList.remove("rated"));
+  const ptsdItems = document.getElementById("ptsdItems");
+  if (ptsdItems) ptsdItems.classList.add("hidden");
+  updateUI();
+  showToast("Form cleared");
+}
+
+init();
+</script>
+</body>
+</html>
+Displaying Individual_Intake_Cockpit_v3.html.

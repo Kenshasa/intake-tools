@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relational Safety & Autonomy Intake Screener (v10)</title>
+<style>
+  :root {
+    --bg-base: #0b0f17;
+    --bg-surface: #121824;
+    --bg-elevated: #182030;
+    --bg-input: #0e131d;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-focus: #60a5fa;
+    --text-primary: #edf2f7;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent-blue: #3b82f6;
+    --accent-blue-soft: rgba(59, 130, 246, 0.16);
+    --accent-amber: #f59e0b;
+    --accent-amber-soft: rgba(245, 158, 11, 0.16);
+    --accent-crimson: #ef4444;
+    --accent-crimson-soft: rgba(239, 68, 68, 0.18);
+    --accent-emerald: #10b981;
+    --accent-emerald-soft: rgba(16, 185, 129, 0.15);
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 7px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.05), transparent 34%);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.55;
+    padding: 20px 24px 56px;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 16px 22px;
+    margin-bottom: 20px;
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .brand-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .mode-btn.active {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .sidebar-sticky {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+  }
+
+  .panel-header {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+  }
+
+  .ring-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 14px;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .ring-wrap svg {
+    transform: rotate(-90deg);
+    width: 56px;
+    height: 56px;
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--bg-elevated);
+    stroke-width: 5.5;
+  }
+
+  .ring-fg {
+    fill: none;
+    stroke: var(--accent-blue);
+    stroke-width: 5.5;
+    stroke-linecap: round;
+    stroke-dasharray: 144.5;
+    stroke-dashoffset: 144.5;
+    transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease;
+  }
+
+  .ring-pct {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+
+  .completion-count {
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+
+  .completion-label {
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .metric-block {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .metric-block:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .metric-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+
+  .metric-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .metric-val {
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    background: var(--bg-input);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 7px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent-emerald);
+    border-radius: 99px;
+    transition: width 0.22s ease, background-color 0.22s ease;
+  }
+
+  .pill-badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+  }
+
+  .pill-badge.safe {
+    background: var(--accent-emerald-soft);
+    color: #6ee7b7;
+  }
+
+  .pill-badge.caution {
+    background: var(--accent-amber-soft);
+    color: #fcd34d;
+  }
+
+  .pill-badge.high {
+    background: var(--accent-crimson-soft);
+    color: #fca5a5;
+  }
+
+  .disposition-box {
+    margin-top: 4px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    border-left: 3px solid var(--accent-emerald);
+  }
+
+  .disposition-box.caution {
+    border-left-color: var(--accent-amber);
+    background: rgba(245, 158, 11, 0.09);
+  }
+
+  .disposition-box.high {
+    border-left-color: var(--accent-crimson);
+    background: rgba(239, 68, 68, 0.11);
+    color: #fecaca;
+  }
+
+  .export-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--accent-blue);
+    color: #f8fafc;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+
+  .btn-primary:hover {
+    background: #2563eb;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.99);
+  }
+
+  .btn-ai {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid rgba(96, 165, 250, 0.28);
+    border-radius: var(--radius-sm);
+    padding: 9px 13px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-ai:hover {
+    border-color: var(--accent-blue);
+    background: rgba(59, 130, 246, 0.12);
+  }
+
+  .btn-tag {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .util-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .btn-util {
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-util:hover {
+    border-color: rgba(148, 163, 184, 0.35);
+    color: var(--text-primary);
+  }
+
+  .main-column {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+
+  @media (min-width: 1280px) {
+    .meta-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #e2e8f0;
+  }
+
+  .field-control {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 9px 11px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .field-control:focus {
+    border-color: var(--border-focus);
+  }
+
+  .section-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    margin-bottom: 16px;
+  }
+
+  .q-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .q-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid rgba(148, 163, 184, 0.25);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .q-card.answered-safe {
+    border-left-color: var(--accent-blue);
+  }
+
+  .q-card.answered-caution {
+    border-left-color: var(--accent-amber);
+  }
+
+  .q-card.answered-high {
+    border-left-color: var(--accent-crimson);
+  }
+
+  .q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 11px;
+  }
+
+  .q-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.14);
+    border-radius: 5px;
+    padding: 2px 7px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .q-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+
+  .opt-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .opt-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 13px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .opt-btn:hover {
+    border-color: rgba(148, 163, 184, 0.4);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+  }
+
+  .opt-btn.selected-safe {
+    background: var(--accent-blue-soft);
+    border-color: var(--accent-blue);
+    color: #bfdbfe;
+  }
+
+  .opt-btn.selected-caution {
+    background: var(--accent-amber-soft);
+    border-color: var(--accent-amber);
+    color: #fde68a;
+  }
+
+  .opt-btn.selected-high {
+    background: var(--accent-crimson-soft);
+    border-color: var(--accent-crimson);
+    color: #fecaca;
+  }
+
+  .notes-area {
+    width: 100%;
+    min-height: 84px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 10px 12px;
+    resize: vertical;
+    outline: none;
+  }
+
+  .notes-area:focus {
+    border-color: var(--border-focus);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--accent-blue);
+    border-radius: var(--radius-md);
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 999;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .ai-only.hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 920px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+    .sidebar-sticky {
+      position: static;
+    }
+  }
+
+  @media print {
+    body {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 0;
+    }
+    .topbar .mode-switch,
+    .export-panel,
+    .toast {
+      display: none !important;
+    }
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+    .sidebar-sticky {
+      position: static;
+    }
+    .panel, .section-card, .q-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      break-inside: avoid;
+    }
+    .q-text, .section-title, .brand-title, .field-label {
+      color: #0f172a;
+    }
+    .opt-btn {
+      border: 1px solid #cbd5e1;
+      color: #475569;
+    }
+    .opt-btn.selected-safe, .opt-btn.selected-caution, .opt-btn.selected-high {
+      background: #e2e8f0;
+      border-color: #0f172a;
+      color: #0f172a;
+      font-weight: 700;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div>
+      <div class="brand-title">Relational Safety &amp; Autonomy Intake Screener</div>
+      <div class="brand-subtitle">Affirmative, Trauma-Informed &amp; Subpoena-Safe Clinical Assessment</div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Edition Mode">
+      <button type="button" class="mode-btn active" id="modePersonalBtn" onclick="setEdition('personal')">Personal AI Pipeline</button>
+      <button type="button" class="mode-btn" id="modeColleagueBtn" onclick="setEdition('colleague')">Colleague Edition</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Sticky Left Telemetry & Export Rail -->
+    <aside class="sidebar-sticky">
+      <div class="panel">
+        <div class="panel-header">Live Telemetry</div>
+
+        <div class="ring-row">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 56 56">
+              <circle class="ring-bg" cx="28" cy="28" r="23"></circle>
+              <circle class="ring-fg" id="progressRing" cx="28" cy="28" r="23"></circle>
+            </svg>
+            <div class="ring-pct" id="progressPct">0%</div>
+          </div>
+          <div>
+            <div class="completion-count" id="completionCount">0 / 18</div>
+            <div class="completion-label">Items Completed</div>
+          </div>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-top">
+            <span class="metric-name">HITS Scale</span>
+            <span class="metric-val" id="hitsScoreText">0 / 20</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="hitsBar"></div>
+          </div>
+          <span class="pill-badge" id="hitsBadge">Awaiting Responses</span>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-top">
+            <span class="metric-name">Safety Indicators</span>
+            <span class="metric-val" id="safetyCountText">0 Endorsed</span>
+          </div>
+          <span class="pill-badge safe" id="safetyBadge">No High-Risk Flags</span>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-top">
+            <span class="metric-name">Explore Later (Not Sure)</span>
+            <span class="metric-val" id="exploreCountText">0 Marked</span>
+          </div>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-name" style="margin-bottom:6px;">Clinical Disposition</div>
+          <div class="disposition-box" id="dispositionBox">
+            Complete screening items to establish conjoint readiness or safety protocol.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel export-panel">
+        <div class="panel-header">Documentation &amp; Export</div>
+        <div class="export-stack">
+          <button type="button" class="btn-primary" onclick="copyEHRNote()">
+            <span>Copy EHR Chart Note</span>
+            <span style="font-size:11px;opacity:0.88;">CalAIM</span>
+          </button>
+
+          <button type="button" class="btn-ai ai-only" onclick="copyNeroBlock()">
+            <span>Copy Pipe Block</span>
+            <span class="btn-tag">Nero / Ayo</span>
+          </button>
+
+          <button type="button" class="btn-ai ai-only" onclick="copyReedPrompt()">
+            <span>Copy Consult Prompt</span>
+            <span class="btn-tag">Dr. Reed</span>
+          </button>
+
+          <div class="util-grid">
+            <button type="button" class="btn-util" onclick="saveJson()">Save .json</button>
+            <button type="button" class="btn-util" onclick="document.getElementById('loadJsonInput').click()">Load .json</button>
+            <button type="button" class="btn-util" onclick="window.print()">Print / PDF</button>
+            <button type="button" class="btn-util" onclick="clearForm()">Clear Form</button>
+          </div>
+          <input type="file" id="loadJsonInput" accept=".json" style="display:none" onchange="loadJson(event)">
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Clinical Screening Column -->
+    <main class="main-column">
+      <section class="section-card">
+        <div class="section-title" style="margin-bottom:14px;">Client &amp; Relational Context</div>
+        <div class="meta-grid">
+          <div class="field-group">
+            <label class="field-label" for="clientId">Client Identifier / Initials</label>
+            <input type="text" id="clientId" class="field-control" placeholder="e.g., A.M. or Case #104">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="pronounsSelect">Client Pronouns</label>
+            <select id="pronounsSelect" class="field-control" onchange="toggleCustomPronouns()">
+              <option value="they/them">they/them</option>
+              <option value="she/her">she/her</option>
+              <option value="he/him">he/him</option>
+              <option value="she/they">she/they</option>
+              <option value="he/they">he/they</option>
+              <option value="ze/zir">ze/zir</option>
+              <option value="Any / All pronouns">Any / All pronouns</option>
+              <option value="Custom">Custom...</option>
+            </select>
+            <input type="text" id="customPronouns" class="field-control" placeholder="Enter pronouns" style="display:none;margin-top:4px;">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="partnerRole">Screened Partner</label>
+            <select id="partnerRole" class="field-control">
+              <option value="Partner 1">Partner 1</option>
+              <option value="Partner 2">Partner 2</option>
+              <option value="Partner 3">Partner 3</option>
+              <option value="Individual Client">Individual Client</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="relStructure">Relationship Structure</label>
+            <select id="relStructure" class="field-control">
+              <option value="Monogamous">Monogamous</option>
+              <option value="Consensual Non-Monogamy (CNM) / Polyamorous">Consensual Non-Monogamy (CNM) / Polyamorous</option>
+              <option value="Kink / BDSM / Power Exchange Dynamic">Kink / BDSM / Power Exchange Dynamic</option>
+              <option value="Open / Exploring Agreements">Open / Exploring Agreements</option>
+              <option value="Unspecified / Individual">Unspecified / Individual</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="playContext">Play / Boundary Context</label>
+            <select id="playContext" class="field-control" onchange="recalculate()">
+              <option value="Standard / Not Applicable">Standard / Not Applicable</option>
+              <option value="Explicitly negotiated & consensual">Explicitly negotiated &amp; consensual</option>
+              <option value="Unclear or unnegotiated boundaries">Unclear or unnegotiated boundaries</option>
+              <option value="Boundary violation reported">Boundary violation reported</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="screenDate">Screening Date</label>
+            <input type="date" id="screenDate" class="field-control">
+          </div>
+        </div>
+      </section>
+
+      <div id="sectionsContainer"></div>
+
+      <section class="section-card">
+        <div class="section-title">Clinician Observations &amp; Process Notes</div>
+        <div class="section-desc">Optional clinical context (automatically minimized for subpoena safety in exports).</div>
+        <textarea id="clinicianNotes" class="notes-area" placeholder="Note affect, pacing, alliance observations, or safety follow-up steps..."></textarea>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+const SECTIONS = [
+  {
+    id: "sec1",
+    title: "1. Baseline Relational Tension & Conflict Style",
+    desc: "Low-barrier warm-up assessing day-to-day relational strain and argument resolution.",
+    questions: [
+      {
+        id: "Q1",
+        text: "In general, how would you describe your relationship?",
+        type: "baseline",
+        options: [
+          { label: "No tension", val: 0, tone: "safe" },
+          { label: "Some tension", val: 1, tone: "caution" },
+          { label: "A lot of tension", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q2",
+        text: "Do you and your partner work out arguments with:",
+        type: "baseline",
+        options: [
+          { label: "No difficulty", val: 0, tone: "safe" },
+          { label: "Some difficulty", val: 1, tone: "caution" },
+          { label: "Great difficulty", val: 2, tone: "high", flag: true }
+        ]
+      }
+    ]
+  },
+  {
+    id: "sec2",
+    title: "2. HITS Relational Harm Frequency Scale (Hurt, Insult, Threaten, Scream)",
+    desc: "Validated 4-item frequency screen (range 4–20; score of 10 or higher meets clinical threshold).",
+    questions: [
+      {
+        id: "Q3",
+        text: "Over the past 12 months, how often has your partner physically hurt you?",
+        type: "hits",
+        options: [
+          { label: "Never (1)", val: 1, tone: "safe" },
+          { label: "Rarely (2)", val: 2, tone: "caution", flag: true },
+          { label: "Sometimes (3)", val: 3, tone: "caution", flag: true },
+          { label: "Fairly Often (4)", val: 4, tone: "high", flag: true },
+          { label: "Frequently (5)", val: 5, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q4",
+        text: "Over the past 12 months, how often has your partner insulted or talked down to you?",
+        type: "hits",
+        options: [
+          { label: "Never (1)", val: 1, tone: "safe" },
+          { label: "Rarely (2)", val: 2, tone: "safe" },
+          { label: "Sometimes (3)", val: 3, tone: "caution" },
+          { label: "Fairly Often (4)", val: 4, tone: "high" },
+          { label: "Frequently (5)", val: 5, tone: "high" }
+        ]
+      },
+      {
+        id: "Q5",
+        text: "Over the past 12 months, how often has your partner threatened you with harm?",
+        type: "hits",
+        options: [
+          { label: "Never (1)", val: 1, tone: "safe" },
+          { label: "Rarely (2)", val: 2, tone: "caution", flag: true },
+          { label: "Sometimes (3)", val: 3, tone: "high", flag: true },
+          { label: "Fairly Often (4)", val: 4, tone: "high", flag: true },
+          { label: "Frequently (5)", val: 5, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q6",
+        text: "Over the past 12 months, how often has your partner screamed or cursed at you?",
+        type: "hits",
+        options: [
+          { label: "Never (1)", val: 1, tone: "safe" },
+          { label: "Rarely (2)", val: 2, tone: "safe" },
+          { label: "Sometimes (3)", val: 3, tone: "caution" },
+          { label: "Fairly Often (4)", val: 4, tone: "high" },
+          { label: "Frequently (5)", val: 5, tone: "high" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "sec3",
+    title: "3. Coercive Control, Autonomy & Relational Safety",
+    desc: "Use 'Not Sure / Unclear' as a low-pressure marker to revisit gently once therapeutic alliance is established.",
+    questions: [
+      {
+        id: "Q7",
+        text: "Does your partner monitor your phone, messages, location, or social media without your consent?",
+        type: "control",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Not Sure / Unclear", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q8",
+        text: "Does your partner limit your access to money, bank accounts, work, or transportation?",
+        type: "control",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Not Sure / Unclear", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q9",
+        text: "Does your partner isolate you from friends, family, or supportive community spaces?",
+        type: "control",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Not Sure / Unclear", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q10",
+        text: "Has your partner threatened to disclose your identity, orientation, health status, or private life without consent, or restricted gender-affirming care?",
+        type: "control",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Not Sure / Unclear", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q11",
+        text: "Has your partner pressured, coerced, or forced you into sexual activity against your wishes?",
+        type: "control",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Not Sure / Unclear", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q12",
+        text: "Do you feel safe speaking honestly in front of your partner during couples sessions—or speaking with me privately—without worrying about anger, interrogation, or retaliation afterward?",
+        type: "conjoint",
+        options: [
+          { label: "Yes — Safe in Both", val: 0, tone: "safe" },
+          { label: "Individual Only — Guarded in Conjoint", val: 1, tone: "caution", explore: true },
+          { label: "No — Fear Retaliation", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q13",
+        text: "Are there concerns or realities around infidelity or broken relational exclusivity agreements?",
+        type: "exclusivity",
+        options: [
+          { label: "None Reported", val: 0, tone: "safe" },
+          { label: "Suspicion / Unconfirmed Concerns", val: 1, tone: "caution", explore: true },
+          { label: "Disclosed / Known Outside Involvement", val: 2, tone: "caution" },
+          { label: "Self-Disclosed Privately — Not Shared with Partner", val: 3, tone: "high", privateSecret: true }
+        ]
+      }
+    ]
+  },
+  {
+    id: "sec4",
+    title: "4. Acute Lethality & High-Risk Escalation Indicators",
+    desc: "Critical risk markers informing immediate safety planning and conjoint contraindication.",
+    questions: [
+      {
+        id: "Q14",
+        text: "Outside of explicitly negotiated, consensual play (SSC: Safe, Sane, Consensual / RACK: Risk-Aware Consensual Kink), has your partner ever choked, strangled, or put hands/pressure on your throat or neck?",
+        type: "lethality",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Consensual Play Only", val: 1, tone: "safe", consensualNote: true },
+          { label: "Yes — Non-Consensual", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q15",
+        text: "Are there firearms or lethal weapons in the home or accessible to your partner?",
+        type: "lethality",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Present — Access Only (No Threat)", val: 1, tone: "caution", weaponAccess: true },
+          { label: "Yes — Threatened or Unsafe", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q16",
+        text: "Has physical or emotional abuse increased in frequency or severity over the past 6 months?",
+        type: "lethality",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Not Sure / Unclear", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q17",
+        text: "Has your partner threatened suicide, self-harm, or harm to children/pets during conflict or separation talk?",
+        type: "lethality",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      },
+      {
+        id: "Q18",
+        text: "Do you feel afraid of your partner right now or worried for your immediate physical safety?",
+        type: "lethality",
+        options: [
+          { label: "No", val: 0, tone: "safe" },
+          { label: "Somewhat / Unsure", val: 1, tone: "caution", explore: true },
+          { label: "Yes", val: 2, tone: "high", flag: true }
+        ]
+      }
+    ]
+  }
+];
+
+const responses = {};
+
+function init() {
+  const dateEl = document.getElementById("screenDate");
+  if (dateEl && !dateEl.value) {
+    dateEl.value = new Date().toISOString().split("T")[0];
+  }
+
+  const container = document.getElementById("sectionsContainer");
+  container.innerHTML = "";
+
+  SECTIONS.forEach(sec => {
+    const card = document.createElement("section");
+    card.className = "section-card";
+
+    let qHtml = `<div class="section-title">${sec.title}</div><div class="section-desc">${sec.desc}</div><div class="q-list">`;
+
+    sec.questions.forEach(q => {
+      qHtml += `<div class="q-card" id="card_${q.id}">
+        <div class="q-header">
+          <span class="q-badge">${q.id}</span>
+          <div class="q-text">${q.text}</div>
+        </div>
+        <div class="opt-row">`;
+
+      q.options.forEach((opt, idx) => {
+        qHtml += `<button type="button" class="opt-btn" id="btn_${q.id}_${idx}" onclick="selectOption('${q.id}', ${idx})">${opt.label}</button>`;
+      });
+
+      qHtml += `</div></div>`;
+    });
+
+    qHtml += `</div>`;
+    card.innerHTML = qHtml;
+    container.appendChild(card);
+  });
+
+  recalculate();
+}
+
+function selectOption(qId, optIdx) {
+  responses[qId] = optIdx;
+
+  const qObj = findQuestion(qId);
+  if (!qObj) return;
+
+  qObj.options.forEach((opt, idx) => {
+    const btn = document.getElementById(`btn_${qId}_${idx}`);
+    btn.className = "opt-btn";
+    if (idx === optIdx) {
+      btn.classList.add(`selected-${opt.tone}`);
+    }
+  });
+
+  const card = document.getElementById(`card_${qId}`);
+  const selectedOpt = qObj.options[optIdx];
+  card.className = `q-card answered-${selectedOpt.tone}`;
+
+  recalculate();
+}
+
+function findQuestion(qId) {
+  for (const sec of SECTIONS) {
+    for (const q of sec.questions) {
+      if (q.id === qId) return q;
+    }
+  }
+  return null;
+}
+
+function toggleCustomPronouns() {
+  const sel = document.getElementById("pronounsSelect").value;
+  const custom = document.getElementById("customPronouns");
+  custom.style.display = sel === "Custom" ? "block" : "none";
+}
+
+function getPronouns() {
+  const sel = document.getElementById("pronounsSelect").value;
+  if (sel === "Custom") {
+    const val = document.getElementById("customPronouns").value.trim();
+    return val || "unspecified";
+  }
+  return sel;
+}
+
+function setEdition(mode) {
+  const personalBtn = document.getElementById("modePersonalBtn");
+  const colleagueBtn = document.getElementById("modeColleagueBtn");
+  const aiEls = document.querySelectorAll(".ai-only");
+
+  if (mode === "personal") {
+    personalBtn.classList.add("active");
+    colleagueBtn.classList.remove("active");
+    aiEls.forEach(el => el.classList.remove("hidden"));
+  } else {
+    colleagueBtn.classList.add("active");
+    personalBtn.classList.remove("active");
+    aiEls.forEach(el => el.classList.add("hidden"));
+  }
+}
+
+function getMetrics() {
+  let answeredCount = 0;
+  const totalQuestions = 18;
+  let hitsScore = 0;
+  let hitsAnswered = 0;
+  let safetyFlags = 0;
+  let exploreCount = 0;
+  let weaponAccessOnly = false;
+  let privateUnsharedSecret = false;
+  let guardedInConjoint = false;
+  let consensualPlayNoted = false;
+
+  SECTIONS.forEach(sec => {
+    sec.questions.forEach(q => {
+      if (responses[q.id] !== undefined) {
+        answeredCount++;
+        const opt = q.options[responses[q.id]];
+        if (q.type === "hits") {
+          hitsScore += opt.val;
+          hitsAnswered++;
+        }
+        if (opt.flag) safetyFlags++;
+        if (opt.explore) exploreCount++;
+        if (opt.weaponAccess) weaponAccessOnly = true;
+        if (opt.privateSecret) privateUnsharedSecret = true;
+        if (opt.consensualNote) consensualPlayNoted = true;
+        if (q.id === "Q12" && responses[q.id] === 1) guardedInConjoint = true;
+      }
+    });
+  });
+
+  const playContext = document.getElementById("playContext").value;
+  if (playContext === "Boundary violation reported") {
+    safetyFlags++;
+  } else if (playContext === "Unclear or unnegotiated boundaries") {
+    exploreCount++;
+  }
+
+  return {
+    answeredCount,
+    totalQuestions,
+    hitsScore,
+    hitsAnswered,
+    safetyFlags,
+    exploreCount,
+    weaponAccessOnly,
+    privateUnsharedSecret,
+    guardedInConjoint,
+    consensualPlayNoted
+  };
+}
+
+function recalculate() {
+  const m = getMetrics();
+  const pct = Math.round((m.answeredCount / m.totalQuestions) * 100);
+
+  document.getElementById("progressPct").textContent = `${pct}%`;
+  document.getElementById("completionCount").textContent = `${m.answeredCount} / ${m.totalQuestions}`;
+
+  const circumference = 144.5;
+  const offset = circumference - (pct / 100) * circumference;
+  document.getElementById("progressRing").style.strokeDashoffset = offset;
+
+  document.getElementById("hitsScoreText").textContent = `${m.hitsScore} / 20`;
+  const hitsPct = Math.min(100, Math.round((m.hitsScore / 20) * 100));
+  const hitsBar = document.getElementById("hitsBar");
+  const hitsBadge = document.getElementById("hitsBadge");
+  hitsBar.style.width = `${hitsPct}%`;
+
+  if (m.hitsAnswered === 0) {
+    hitsBar.style.backgroundColor = "var(--accent-blue)";
+    hitsBadge.className = "pill-badge";
+    hitsBadge.textContent = "Awaiting Responses";
+  } else if (m.hitsScore >= 10) {
+    hitsBar.style.backgroundColor = "var(--accent-crimson)";
+    hitsBadge.className = "pill-badge high";
+    hitsBadge.textContent = "Clinical Threshold Met (>= 10)";
+  } else if (m.hitsScore >= 7) {
+    hitsBar.style.backgroundColor = "var(--accent-amber)";
+    hitsBadge.className = "pill-badge caution";
+    hitsBadge.textContent = "Elevated Relational Strain (7–9)";
+  } else {
+    hitsBar.style.backgroundColor = "var(--accent-emerald)";
+    hitsBadge.className = "pill-badge safe";
+    hitsBadge.textContent = "Below Clinical Threshold (< 10)";
+  }
+
+  document.getElementById("safetyCountText").textContent = `${m.safetyFlags} Endorsed`;
+  const safetyBadge = document.getElementById("safetyBadge");
+  if (m.safetyFlags > 0) {
+    safetyBadge.className = "pill-badge high";
+    safetyBadge.textContent = "High-Risk Indicators Present";
+  } else if (m.weaponAccessOnly) {
+    safetyBadge.className = "pill-badge caution";
+    safetyBadge.textContent = "Weapon Access Noted (No Threat)";
+  } else {
+    safetyBadge.className = "pill-badge safe";
+    safetyBadge.textContent = "No High-Risk Flags";
+  }
+
+  document.getElementById("exploreCountText").textContent = `${m.exploreCount} Marked`;
+
+  const dispBox = document.getElementById("dispositionBox");
+  if (m.answeredCount === 0) {
+    dispBox.className = "disposition-box";
+    dispBox.textContent = "Complete screening items to establish conjoint readiness or safety protocol.";
+  } else if (m.safetyFlags > 0 || m.hitsScore >= 10) {
+    dispBox.className = "disposition-box high";
+    dispBox.textContent = "Conjoint Contraindicated / Individual Safety Protocol Indicated.";
+  } else if (m.privateUnsharedSecret || m.guardedInConjoint || m.exploreCount > 0 || m.weaponAccessOnly) {
+    dispBox.className = "disposition-box caution";
+    dispBox.textContent = "Individual Follow-Up Recommended Prior to Conjoint Sessions.";
+  } else {
+    dispBox.className = "disposition-box";
+    dispBox.textContent = "Standard Conjoint Readiness — No Acute Safety Contraindications.";
+  }
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function copyText(text, label) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+  } else {
+    fallbackCopy(text, label);
+  }
+}
+
+function fallbackCopy(text, label) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  showToast(label);
+}
+
+function copyEHRNote() {
+  const m = getMetrics();
+  const id = document.getElementById("clientId").value.trim() || "Client";
+  const pronouns = getPronouns();
+  const partner = document.getElementById("partnerRole").value;
+  const date = document.getElementById("screenDate").value || "current intake date";
+
+  let disposition = "Standard conjoint readiness observed with no acute safety contraindications reported.";
+  if (m.safetyFlags > 0 || m.hitsScore >= 10) {
+    disposition = "Conjoint therapy is contraindicated at this time; individual safety planning and protective resource linkage are indicated.";
+  } else if (m.privateUnsharedSecret || m.guardedInConjoint || m.exploreCount > 0 || m.weaponAccessOnly) {
+    disposition = "Individual follow-up sessions are indicated to clarify relational boundaries and safety prior to initiating conjoint sessions.";
+  }
+
+  const themes = [];
+  if (m.hitsScore >= 10) themes.push("elevated relational conflict frequency");
+  if (m.safetyFlags > 0) themes.push("coercive control or acute relational safety stressors");
+  if (m.privateUnsharedSecret) themes.push("unshared interpersonal dynamics requiring strict individual confidentiality");
+  if (m.guardedInConjoint) themes.push("guarded communication within conjoint settings");
+  if (m.weaponAccessOnly) themes.push("household firearm presence noted without threat for neutral safety planning");
+  if (m.exploreCount > 0) themes.push(`${m.exploreCount} ambiguous boundary area(s) deferred for gentle exploration once therapeutic alliance is established`);
+  if (themes.length === 0) themes.push("baseline relational stabilization and communication enhancement");
+
+  const note = [
+    `CLINICAL RELATIONAL SAFETY & AUTONOMY SCREENING (${date})`,
+    `Client Identifier: ${id} (${pronouns}) | Screened Role: ${partner}`,
+    `Assessment Metrics: HITS Score ${m.hitsScore}/20 (${m.hitsScore >= 10 ? "Threshold Met" : "Below Threshold"}); High-Risk Safety Indicators: ${m.safetyFlags}; Exploration Markers: ${m.exploreCount}.`,
+    `Clinical Summary: Clinician administered individual relational safety and autonomy screening to evaluate conjoint readiness and functional relational risk. Client completed ${m.answeredCount} of ${m.totalQuestions} screening items. Assessment identified ${themes.join("; ")}.`,
+    `Clinical Disposition: ${disposition}`
+  ].join("\n");
+
+  copyText(note, "Copied CalAIM EHR Chart Note");
+}
+
+function copyNeroBlock() {
+  const m = getMetrics();
+  const id = document.getElementById("clientId").value.trim() || "NONE";
+  const pronouns = getPronouns();
+  const partner = document.getElementById("partnerRole").value;
+
+  const systemThemes = [];
+  if (m.hitsScore >= 10) systemThemes.push(`HITS_${m.hitsScore}_20_THRESHOLD_MET`);
+  else systemThemes.push(`HITS_${m.hitsScore}_20`);
+  if (m.safetyFlags > 0) systemThemes.push(`SAFETY_FLAGS_${m.safetyFlags}`);
+  if (m.weaponAccessOnly) systemThemes.push("WEAPON_ACCESS_NO_THREAT");
+
+  const boundaryThemes = [];
+  if (m.guardedInConjoint) boundaryThemes.push("GUARDED_IN_CONJOINT");
+  if (m.privateUnsharedSecret) boundaryThemes.push("UNSHARED_INTERPERSONAL_DYNAMICS_CONFIDENTIAL");
+  if (m.exploreCount > 0) boundaryThemes.push(`EXPLORE_LATER_${m.exploreCount}_ITEMS`);
+  if (m.consensualPlayNoted) boundaryThemes.push("NEGOTIATED_CONSENSUAL_DYNAMICS_VERIFIED");
+
+  const clinicalDisp = (m.safetyFlags > 0 || m.hitsScore >= 10)
+    ? "CONJOINT_CONTRAINDICATED_SAFETY_PROTOCOL"
+    : (boundaryThemes.length > 0 ? "INDIVIDUAL_FOLLOWUP_BEFORE_CONJOINT" : "CONJOINT_READY");
+
+  const pipeBlock = [
+    id,
+    "INTAKE_SAFETY_SCREEN",
+    `Pronouns:${pronouns};Role:${partner}`,
+    systemThemes.join(",") || "NONE",
+    boundaryThemes.join(",") || "NONE",
+    "NONE",
+    clinicalDisp
+  ].join("|");
+
+  copyText(pipeBlock, "Copied Nero / Ayo Pipe Block");
+}
+
+function copyReedPrompt() {
+  const m = getMetrics();
+  const pronouns = getPronouns();
+  const structure = document.getElementById("relStructure").value;
+
+  const pipeLines = [
+    `CLIENT_CONTEXT: Pronouns (${pronouns}), Structure (${structure})`,
+    `SCREENING_TELEMETRY: HITS ${m.hitsScore}/20 | High-Risk Flags: ${m.safetyFlags} | Not-Sure Exploration Markers: ${m.exploreCount}`,
+    `SPECIAL_FLAGS: ${[
+      m.guardedInConjoint ? "Guarded in conjoint setting" : null,
+      m.privateUnsharedSecret ? "Privately disclosed unshared dynamic (protect confidentiality)" : null,
+      m.weaponAccessOnly ? "Firearm present (access only, no threat)" : null,
+      m.consensualPlayNoted ? "Consensual play noted (distinguished from non-consensual harm)" : null
+    ].filter(Boolean).join("; ") || "None"}`
+  ].join("\n");
+
+  const prompt = [
+    "Please provide a supervisory clinical consultation on this relational safety intake (applying Narrative, EFT, MI, and culturally humble/sex-positive framing without pathologizing consensual dynamics):",
+    pipeLines,
+    "Focus on: (1) DSM-5-TR / ICD-10 diagnostic considerations grounded strictly in provided data, (2) conjoint vs. individual pacing, and (3) gentle, non-coercive ways to revisit any 'Not Sure / Unclear' markers once alliance builds."
+  ].join("\n\n");
+
+  copyText(prompt, "Copied Consultation Prompt for Dr. Reed");
+}
+
+function saveJson() {
+  const payload = {
+    version: "v10",
+    clientId: document.getElementById("clientId").value,
+    pronounsSelect: document.getElementById("pronounsSelect").value,
+    customPronouns: document.getElementById("customPronouns").value,
+    partnerRole: document.getElementById("partnerRole").value,
+    relStructure: document.getElementById("relStructure").value,
+    playContext: document.getElementById("playContext").value,
+    screenDate: document.getElementById("screenDate").value,
+    clinicianNotes: document.getElementById("clinicianNotes").value,
+    responses
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeId = (payload.clientId || "intake").replace(/[^a-z0-9_-]/gi, "_");
+  a.href = url;
+  a.download = `Relational_Screening_${safeId}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Saved .json file");
+}
+
+function loadJson(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      document.getElementById("clientId").value = data.clientId || "";
+      document.getElementById("pronounsSelect").value = data.pronounsSelect || "they/them";
+      document.getElementById("customPronouns").value = data.customPronouns || "";
+      toggleCustomPronouns();
+      document.getElementById("partnerRole").value = data.partnerRole || "Partner 1";
+      document.getElementById("relStructure").value = data.relStructure || "Monogamous";
+      document.getElementById("playContext").value = data.playContext || "Standard / Not Applicable";
+      document.getElementById("screenDate").value = data.screenDate || "";
+      document.getElementById("clinicianNotes").value = data.clinicianNotes || "";
+
+      Object.keys(responses).forEach(k => delete responses[k]);
+      init();
+
+      if (data.responses) {
+        Object.entries(data.responses).forEach(([qId, idx]) => {
+          selectOption(qId, idx);
+        });
+      }
+      showToast("Loaded screening file");
+    } catch (err) {
+      showToast("Invalid .json file");
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+function clearForm() {
+  document.getElementById("clientId").value = "";
+  document.getElementById("pronounsSelect").value = "they/them";
+  document.getElementById("customPronouns").value = "";
+  toggleCustomPronouns();
+  document.getElementById("partnerRole").value = "Partner 1";
+  document.getElementById("relStructure").value = "Monogamous";
+  document.getElementById("playContext").value = "Standard / Not Applicable";
+  document.getElementById("screenDate").value = new Date().toISOString().split("T")[0];
+  document.getElementById("clinicianNotes").value = "";
+
+  Object.keys(responses).forEach(k => delete responses[k]);
+  init();
+  showToast("Form cleared");
+}
+
+init();
+</script>
+</body>
+</html>
