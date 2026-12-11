@@ -662,7 +662,7 @@
     <aside class="sidebar-sticky">
       <div class="panel">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #243044;font-size:11.5px;">
-      <a href="./index.html" target="_blank" rel="noopener" style="text-align:center;padding:6px 4px;border-radius:6px;background:#141b27;color:#94a3b8;border:1px solid #283548;text-decoration:none;font-weight:500;">&#8592; Individual</a>
+      <a href="./index.html" style="text-align:center;padding:6px 4px;border-radius:6px;background:#141b27;color:#94a3b8;border:1px solid #283548;text-decoration:none;font-weight:500;">&#8592; Individual</a>
       <span style="text-align:center;padding:6px 4px;border-radius:6px;background:#1e293b;color:#dce4ef;border:1px solid #3b82f6;font-weight:600;">Couples IPV</span>
     </div>
         <div class="panel-header">Live Telemetry</div>
@@ -1246,16 +1246,16 @@ function recalculate() {
   const dispBox = document.getElementById("dispositionBox");
   if (m.answeredCount === 0) {
     dispBox.className = "disposition-box";
-    dispBox.textContent = "Complete screening items to establish conjoint readiness or safety protocol.";
+    dispBox.textContent = "Complete the screening items to see if couples sessions are safe to start.";
   } else if (m.safetyFlags > 0 || m.hitsScore >= 10) {
     dispBox.className = "disposition-box high";
-    dispBox.textContent = "Conjoint Contraindicated / Individual Safety Protocol Indicated.";
+    dispBox.textContent = "Not safe for couples sessions right now — pause joint work, build an individual safety plan, and start with 1-on-1 support.";
   } else if (m.privateUnsharedSecret || m.guardedInConjoint || m.exploreCount > 0 || m.weaponAccessOnly) {
     dispBox.className = "disposition-box caution";
-    dispBox.textContent = "Individual Follow-Up Recommended Prior to Conjoint Sessions.";
+    dispBox.textContent = "Hold off on couples sessions for now — meet 1-on-1 first to check in privately and clarify boundaries.";
   } else {
     dispBox.className = "disposition-box";
-    dispBox.textContent = "Standard Conjoint Readiness — No Acute Safety Contraindications.";
+    dispBox.textContent = "Good to go for couples sessions — no immediate safety concerns reported.";
   }
 }
 
@@ -1291,11 +1291,11 @@ function copyEHRNote() {
   const partner = document.getElementById("partnerRole").value;
   const date = document.getElementById("screenDate").value || "current intake date";
 
-  let disposition = "Standard conjoint readiness observed with no acute safety contraindications reported.";
+    let disposition = "Cleared to begin conjoint couples sessions; no acute safety concerns reported.";
   if (m.safetyFlags > 0 || m.hitsScore >= 10) {
-    disposition = "Conjoint therapy is contraindicated at this time; individual safety planning and protective resource linkage are indicated.";
+    disposition = "Conjoint couples sessions are not appropriate at this time due to active relational safety concerns; individual safety planning, protective resource linkage, and separate 1-on-1 sessions are recommended.";
   } else if (m.privateUnsharedSecret || m.guardedInConjoint || m.exploreCount > 0 || m.weaponAccessOnly) {
-    disposition = "Individual follow-up sessions are indicated to clarify relational boundaries and safety prior to initiating conjoint sessions.";
+    disposition = "Holding off on conjoint couples sessions while conducting individual follow-up sessions to clarify relational boundaries and confirm safety.";
   }
 
   const themes = [];
